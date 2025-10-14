@@ -1,0 +1,152 @@
+groups:
+- name: smart-campus-assistant
+  rules:
+  # Application Health Alerts
+  - alert: ApplicationDown
+    expr: up{job="smart-campus-backend"} == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Smart Campus Assistant application is down"
+      description: "The Smart Campus Assistant backend has been down for more than 1 minute."
+
+  - alert: HighErrorRate
+    expr: rate(http_requests_total{status=~"5.."}[5m]) > 0.1
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: "High error rate detected"
+      description: "Error rate is {{ $value }} errors per second for more than 2 minutes."
+
+  - alert: HighResponseTime
+    expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 2
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High response time detected"
+      description: "95th percentile response time is {{ $value }} seconds for more than 5 minutes."
+
+  # Database Alerts
+  - alert: DatabaseDown
+    expr: up{job="postgres"} == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "PostgreSQL database is down"
+      description: "The PostgreSQL database has been down for more than 1 minute."
+
+  - alert: HighDatabaseConnections
+    expr: pg_stat_database_numbackends > 80
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High number of database connections"
+      description: "Database has {{ $value }} active connections for more than 2 minutes."
+
+  - alert: DatabaseSlowQueries
+    expr: rate(pg_stat_statements_mean_time[5m]) > 1
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Slow database queries detected"
+      description: "Average query time is {{ $value }} seconds for more than 5 minutes."
+
+  # Redis Alerts
+  - alert: RedisDown
+    expr: up{job="redis"} == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Redis cache is down"
+      description: "Redis has been down for more than 1 minute."
+
+  - alert: HighRedisMemoryUsage
+    expr: redis_memory_used_bytes / redis_memory_max_bytes > 0.9
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High Redis memory usage"
+      description: "Redis memory usage is {{ $value }}% for more than 2 minutes."
+
+  # Infrastructure Alerts
+  - alert: HighCPUUsage
+    expr: 100 - (avg by (instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High CPU usage"
+      description: "CPU usage is {{ $value }}% for more than 5 minutes."
+
+  - alert: HighMemoryUsage
+    expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High memory usage"
+      description: "Memory usage is {{ $value }}% for more than 5 minutes."
+
+  - alert: HighDiskUsage
+    expr: 100 - ((node_filesystem_avail_bytes * 100) / node_filesystem_size_bytes) > 90
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: "High disk usage"
+      description: "Disk usage is {{ $value }}% for more than 5 minutes."
+
+  - alert: ContainerRestarting
+    expr: rate(container_start_time_seconds[10m]) > 0
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Container restarting frequently"
+      description: "Container {{ $labels.name }} is restarting frequently."
+
+  # Security Alerts
+  - alert: HighFailedLoginAttempts
+    expr: rate(http_requests_total{endpoint="/api/auth/login", status="401"}[5m]) > 10
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High number of failed login attempts"
+      description: "{{ $value }} failed login attempts per second for more than 2 minutes."
+
+  - alert: SuspiciousActivity
+    expr: rate(http_requests_total{status="403"}[5m]) > 5
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Suspicious activity detected"
+      description: "{{ $value }} forbidden requests per second for more than 1 minute."
+
+  # Business Logic Alerts
+  - alert: LowAttendanceRate
+    expr: rate(attendance_marked_total[1h]) < 0.1
+    for: 30m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Low attendance marking rate"
+      description: "Attendance marking rate is {{ $value }} per second for more than 30 minutes."
+
+  - alert: ChatbotHighErrorRate
+    expr: rate(chatbot_errors_total[5m]) > 0.05
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High chatbot error rate"
+      description: "Chatbot error rate is {{ $value }} errors per second for more than 2 minutes."
